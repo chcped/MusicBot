@@ -144,12 +144,70 @@ async function ensureYtDlpBinary(forceStandalone = false): Promise<string> {
   return downloadStandaloneYtDlp();
 }
 
+let resolvedCookiesPath: string | null | undefined;
+
+function getCookiesFilePath(): string | null {
+  if (resolvedCookiesPath !== undefined) return resolvedCookiesPath;
+
+  const envPath = process.env.YTDLP_COOKIES_PATH?.trim();
+  if (envPath && fs.existsSync(envPath)) {
+    resolvedCookiesPath = envPath;
+    return resolvedCookiesPath;
+  }
+
+  // Suporte a cookies via variável de ambiente em Base64 (ideal para Shard Cloud / Railway / Docker)
+  const envB64 = process.env.YOUTUBE_COOKIES_B64?.trim();
+  if (envB64) {
+    try {
+      const binDir = path.resolve(__dirname, '..', '..', 'bin');
+      fs.mkdirSync(binDir, { recursive: true });
+      const decodedPath = path.join(binDir, 'cookies.txt');
+      fs.writeFileSync(decodedPath, Buffer.from(envB64, 'base64').toString('utf8'), 'utf8');
+      resolvedCookiesPath = decodedPath;
+      console.log('[yt-dlp] Cookies carregados via YOUTUBE_COOKIES_B64.');
+      return resolvedCookiesPath;
+    } catch (err) {
+      console.warn('[yt-dlp] Falha ao decodificar YOUTUBE_COOKIES_B64:', (err as Error).message);
+    }
+  }
+
+  const projectRoot = path.resolve(__dirname, '..', '..');
+  const candidates = [
+    path.join(process.cwd(), 'cookies.txt'),
+    path.join(projectRoot, 'cookies.txt'),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      resolvedCookiesPath = candidate;
+      console.log(`[yt-dlp] Cookies carregados de ${candidate}`);
+      return resolvedCookiesPath;
+    }
+  }
+
+  resolvedCookiesPath = null;
+  return null;
+}
+
+function getCommonYtDlpArgs(): string[] {
+  const args: string[] = [];
+  const cookiesPath = getCookiesFilePath();
+  if (cookiesPath) {
+    args.push('--cookies', cookiesPath);
+  } else {
+    // Sem cookies, tenta clientes menos bloqueados em IPs de datacenter
+    args.push('--extractor-args', 'youtube:player_client=android_vr,tv_embedded,web');
+  }
+  return args;
+}
+
 async function runYtDlpJson(args: string[], retriedStandalone = false): Promise<YtDlpEntry> {
   const bin = await ensureYtDlpBinary(retriedStandalone);
+  const fullArgs = [...getCommonYtDlpArgs(), ...args];
 
   try {
     return await new Promise<YtDlpEntry>((resolve, reject) => {
-      const proc = spawn(bin, args, {
+      const proc = spawn(bin, fullArgs, {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
@@ -395,6 +453,7 @@ export async function createAudioStream(track: Track): Promise<AudioStreamHandle
   const ytdlpProc: ChildProcess = spawn(
     bin,
     [
+      ...getCommonYtDlpArgs(),
       '-f',
       'bestaudio[ext=webm]/bestaudio/best',
       '--no-playlist',
