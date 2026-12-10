@@ -190,7 +190,7 @@ function getCookiesFilePath(): string | null {
 }
 
 function getCommonYtDlpArgs(): string[] {
-  const args: string[] = [];
+  const args: string[] = ['--js-runtimes', `node:${process.execPath}`];
   const cookiesPath = getCookiesFilePath();
   if (cookiesPath) {
     args.push('--cookies', cookiesPath);
