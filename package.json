@@ -1,0 +1,30 @@
+{
+  "name": "bot-music-discord",
+  "version": "1.0.0",
+  "description": "Bot de música para Discord com interface Embed interativa, suporte a YouTube, Spotify, playlists e limpeza automática de embeds.",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "start:prod": "node dist/index.js",
+    "build": "tsc",
+    "deploy-commands": "tsx src/deploy-commands.ts"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.0",
+    "@snazzah/davey": "^0.1.9",
+    "discord.js": "^14.25.1",
+    "dotenv": "^16.4.7",
+    "ffmpeg-static": "^5.2.0",
+    "libsodium-wrappers": "^0.7.15",
+    "opusscript": "^0.0.8",
+    "prism-media": "^1.3.5",
+    "spotify-url-info": "^3.2.11",
+    "tsx": "^4.19.2",
+    "youtube-dl-exec": "^3.0.22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}
